@@ -1,5 +1,5 @@
 """
-My Buildathon 2 project (Streamlit)
+SMART QUIZ CONDUCTOR
 TODO: change this line to your project name
 
 Run (terminal inside the project-streamlit folder):
@@ -8,52 +8,169 @@ Run (terminal inside the project-streamlit folder):
 This boilerplate already works: you type something, click Add, and it shows a list.
 Keep the 7-part structure, and replace the example parts with YOUR idea.
 """
+
 import streamlit as st
 
-# ---------- 1. Page setup ----------
-# TODO: your app's name and an emoji
-st.set_page_config(page_title="My Project", page_icon="🚀")
+# Page configuration
+st.set_page_config(
+    page_title="Smart Quiz Application",
+    page_icon="🧠",
+    layout="centered"
+)
 
+# Quiz title
+st.title("🧠 Smart Quiz Application")
+st.write("Welcome! Test your knowledge with an interactive quiz.")
 
-# ---------- 2. Memory (session_state) ----------
-# Everything your app must REMEMBER between clicks goes here.
-# (Remember: every click reruns this whole file from the top.)
-# TODO: add what your app needs, e.g. st.session_state.score = 0
-if "entries" not in st.session_state:
-    st.session_state.entries = []
+# Subject selection
+subject = st.selectbox(
+    "Choose your subject:",
+    ["Python", "Computer Science", "General Knowledge"]
+)
 
+# Questions for each subject
+quiz_data = {
+    "Python": [
+        {
+            "question": "Which keyword is used to define a function in Python?",
+            "options": ["function", "def", "fun", "define"],
+            "answer": "def"
+        },
+        {
+            "question": "Which data type is used to store True or False?",
+            "options": ["int", "str", "bool", "float"],
+            "answer": "bool"
+        },
+        {
+            "question": "Which symbol is used for comments in Python?",
+            "options": ["//", "#", "/*", "--"],
+            "answer": "#"
+        }
+    ],
 
-# ---------- 3. Sidebar (optional) ----------
-with st.sidebar:
-    st.header("About")
-    st.write("TODO: one line about your app, and your name")
+    "Computer Science": [
+        {
+            "question": "What does CPU stand for?",
+            "options": [
+                "Central Processing Unit",
+                "Computer Personal Unit",
+                "Central Program Utility",
+                "Control Processing User"
+            ],
+            "answer": "Central Processing Unit"
+        },
+        {
+            "question": "Which of these is an input device?",
+            "options": ["Monitor", "Printer", "Keyboard", "Speaker"],
+            "answer": "Keyboard"
+        },
+        {
+            "question": "Which language is commonly used for web page structure?",
+            "options": ["Python", "HTML", "C", "Java"],
+            "answer": "HTML"
+        }
+    ],
 
+    "General Knowledge": [
+        {
+            "question": "What is the capital of India?",
+            "options": ["Mumbai", "New Delhi", "Chennai", "Kolkata"],
+            "answer": "New Delhi"
+        },
+        {
+            "question": "Which planet is known as the Red Planet?",
+            "options": ["Earth", "Venus", "Mars", "Jupiter"],
+            "answer": "Mars"
+        },
+        {
+            "question": "How many days are there in a leap year?",
+            "options": ["365", "366", "364", "360"],
+            "answer": "366"
+        }
+    ]
+}
 
-# ---------- 4. Title ----------
-st.title("🚀 My Project")
-st.caption("TODO: say in one sentence what your app does")
+# Initialize session state
+if "submitted" not in st.session_state:
+    st.session_state.submitted = False
 
+if "answers" not in st.session_state:
+    st.session_state.answers = {}
 
-# ---------- 5. Inputs ----------
-# TODO: replace with your inputs (text_input, number_input, selectbox, slider...)
-text = st.text_input("Type something")
+# Reset quiz if subject changes
+if "previous_subject" not in st.session_state:
+    st.session_state.previous_subject = subject
 
+if st.session_state.previous_subject != subject:
+    st.session_state.answers = {}
+    st.session_state.submitted = False
+    st.session_state.previous_subject = subject
 
-# ---------- 6. Action + logic ----------
-# TODO: replace with what should happen when the user clicks
-if st.button("Add"):
-    if text:
-        st.session_state.entries.append(text)
-        st.success(f"Added: {text}")
+questions = quiz_data[subject]
+
+st.divider()
+st.subheader(f"{subject} Quiz")
+
+# Display questions
+for i, q in enumerate(questions):
+
+    st.write(f"**Question {i + 1}: {q['question']}**")
+
+    selected_answer = st.radio(
+        "Choose your answer:",
+        q["options"],
+        key=f"{subject}_question_{i}"
+    )
+
+    st.session_state.answers[i] = selected_answer
+
+# Submit button
+if st.button("Submit Quiz"):
+
+    score = 0
+
+    for i, q in enumerate(questions):
+        if st.session_state.answers.get(i) == q["answer"]:
+            score += 1
+
+    st.session_state.score = score
+    st.session_state.submitted = True
+
+# Display result
+if st.session_state.submitted:
+
+    st.divider()
+    st.subheader("🎉 Your Quiz Result")
+
+    score = st.session_state.score
+    total = len(questions)
+
+    st.metric("Your Score", f"{score}/{total}")
+
+    if score == total:
+        st.success("Excellent! You answered all questions correctly!")
+    elif score >= 2:
+        st.info("Good job! Keep practising.")
     else:
-        st.warning("Please type something first.")
+        st.warning("Keep learning. You can improve!")
 
+    st.write("### Answer Review")
 
-# ---------- 7. Output ----------
-# TODO: show your results: st.write, st.metric, st.table, st.bar_chart...
-st.subheader("Your items")
-if st.session_state.entries:
-    for number, item in enumerate(st.session_state.entries, start=1):
-        st.write(f"{number}. {item}")
-else:
-    st.info("Nothing yet. Add something above!")
+    for i, q in enumerate(questions):
+
+        user_answer = st.session_state.answers.get(i)
+
+        st.write(f"**Question {i + 1}: {q['question']}**")
+        st.write(f"Your answer: {user_answer}")
+        st.write(f"Correct answer: {q['answer']}")
+
+        if user_answer == q["answer"]:
+            st.success("Correct!")
+        else:
+            st.error("Incorrect!")
+
+    if st.button("Restart Quiz"):
+        st.session_state.answers = {}
+        st.session_state.submitted = False
+        st.rerun()
+
